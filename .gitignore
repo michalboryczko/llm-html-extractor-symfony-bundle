@@ -5,7 +5,8 @@ composer.lock
 # PHPUnit
 .phpunit.result.cache
 /phpunit.xml
-
+/.phpunit.cache
+/.php-cs-fixer.php
 # PHPStan
 .phpstan/
 
