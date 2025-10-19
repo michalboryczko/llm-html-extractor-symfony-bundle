@@ -1,0 +1,49 @@
+services:
+    _defaults:
+        autoconfigure: true
+        public: false
+
+    LlmHtmlExtractor\SymfonyBundle\Util\AttributePropertyReader: ~
+
+    LlmHtmlExtractor\SymfonyBundle\Util\AttributePropertyReaderInterface:
+        alias: 'LlmHtmlExtractor\SymfonyBundle\Util\AttributePropertyReader'
+        public: false
+
+    LlmHtmlExtractor\SymfonyBundle\Client\LlmClientInterface:
+        public: false
+
+    LlmHtmlExtractor\SymfonyBundle\Factory\LlmExtractionJsonSchemaFactoryInterface:
+        class: 'LlmHtmlExtractor\SymfonyBundle\Factory\LlmExtractionJsonSchemaFactory'
+        arguments:
+            $propertyTypeExtractor: '@property_info'
+            $attributePropertyReader: '@LlmHtmlExtractor\SymfonyBundle\Util\AttributePropertyReaderInterface'
+
+    LlmHtmlExtractor\SymfonyBundle\Factory\JinaReaderJsonExtractionPromptFactory:
+        arguments:
+            $llmExtractionJsonSchemaFactory: '@LlmHtmlExtractor\SymfonyBundle\Factory\LlmExtractionJsonSchemaFactoryInterface'
+
+    LlmHtmlExtractor\SymfonyBundle\Factory\JinaReaderLlmResponseFactory: ~
+
+    LlmHtmlExtractor\SymfonyBundle\Factory\LlmExtractionPromptFactoryInterface:
+        alias: 'LlmHtmlExtractor\SymfonyBundle\Factory\JinaReaderJsonExtractionPromptFactory'
+        public: false
+
+    LlmHtmlExtractor\SymfonyBundle\Factory\LlmResponseFactoryInterface:
+        alias: 'LlmHtmlExtractor\SymfonyBundle\Factory\JinaReaderLlmResponseFactory'
+        public: false
+
+    LlmHtmlExtractor\SymfonyBundle\Extractor\LlmExtractor:
+        arguments:
+            $client: '@LlmHtmlExtractor\SymfonyBundle\Client\LlmClientInterface'
+            $promptFactory: '@LlmHtmlExtractor\SymfonyBundle\Factory\LlmExtractionPromptFactoryInterface'
+            $attributePropertyReader: '@LlmHtmlExtractor\SymfonyBundle\Util\AttributePropertyReaderInterface'
+        tags:
+            - { name: 'llm_extractor.extractor', priority: 100 }
+
+    # Extraction Handler
+    LlmHtmlExtractor\SymfonyBundle\Extractor\ExtractionHandler:
+        public: true
+        arguments:
+            $denormalizer: '@serializer'
+            $propertyInfoExtractor: '@property_info'
+            $extractors: !tagged_iterator 'llm_extractor.extractor'
